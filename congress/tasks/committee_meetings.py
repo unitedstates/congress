@@ -175,7 +175,7 @@ def fetch_house_committee_meetings(committees, options):
     seen_meetings = set()
 
     # Scrape the committee listing page for a list of committees with scrapable events.
-    committee_html = utils.download("http://docs.house.gov/Committee/Committees.aspx", "committee_schedule/house_overview.html", opts)
+    committee_html = utils.download("https://docs.house.gov/Committee/Committees.aspx", "committee_schedule/house_overview.html", opts)
     for cmte in re.findall(r'<option value="(....)">', committee_html.decode('utf-8')):
         if cmte not in committees:
             logging.error("Invalid committee code: " + cmte)
@@ -184,7 +184,7 @@ def fetch_house_committee_meetings(committees, options):
         # Download the feed for this committee.
         logging.info("Fetching events for committee " + cmte)
         html = utils.download(
-            "http://docs.house.gov/Committee/RSS.ashx?Code=%s" % cmte,
+            "https://docs.house.gov/Committee/RSS.ashx?Code=%s" % cmte,
             "committee_schedule/house_%s.xml" % cmte,
             opts)
 
@@ -239,7 +239,7 @@ def fetch_meeting_from_event_id(committees, options, load_id):
 
     while current_id <= end_id:
         event_id = str(current_id)
-        event_url = "http://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=" + event_id
+        event_url = "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=" + event_id
         load_xml_from_page(event_url, options, existing_meetings, committees, event_id, meetings)
         # bad zipfile
         if load_xml_from_page == False: continue
@@ -535,7 +535,7 @@ def parse_house_committee_meeting(event_id, dom, existing_meetings, committees, 
             # TODO: when does this happen?
             guid = str(uuid.uuid4())
 
-        url = "http://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=" + event_id
+        url = "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=" + event_id
 
         # return the parsed meeting
         if options.get("debug", False):
