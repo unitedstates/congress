@@ -190,7 +190,8 @@ def form_bill_json_dict(xml_as_dict):
     else:
         bill_id = build_bill_id(bill_dict['billType'].lower(), bill_dict['billNumber'], bill_dict['congress'])
     titles = bill_info.titles_for(bill_dict['titles']['item'])
-    actions = bill_info.actions_for(bill_dict['actions']['item'], bill_id, bill_info.current_title_for(titles, 'official'))
+    actions = bill_info.actions_for(bill_dict['actions']['item'] if 'actions' in bill_dict else [],
+                                    bill_id, bill_info.current_title_for(titles, 'official'))
     status, status_date = bill_info.latest_status(actions, bill_dict.get('introducedDate', ''))
 
     if bill_dict.get('sponsors') is None and bill_dict['titles']['item'][0]['title'].startswith("Reserved "):
