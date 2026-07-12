@@ -1117,6 +1117,8 @@ def parse_bill_action(action_dict, prev_status, bill_id, title):
             # somehow missed the override steps
             status = "ENACTED:VETO_OVERRIDE"
         elif bill_id in ("s2641-93", "hr1589-94", "s2527-100", "hr1677-101", "hr2978-101", "hr2126-104", "s1322-104"):
+            # "Sent to Archivist of the United States unsigned" is handled above. It seems to be present in these
+            # bills. I probably did not notice that action when these bills were originally parsed.
             status = "ENACTED:TENDAYRULE"
         else:
             raise Exception("Missing Signed by President action? If this is a case of the 10-day rule, hard code the bill id %s here." % bill_id)
