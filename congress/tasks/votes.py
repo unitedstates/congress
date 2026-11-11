@@ -70,58 +70,44 @@ def run(options):
 
 # page through listing of House votes of a particular congress and session
 
-
 def vote_ids_for_house(congress, session_year, options):
+    # The Clerk's old evs/<year>/index.asp listing pages are gone, but each
+    # roll call is still published at evs/<year>/rollNNN.xml with no gaps in
+    # the numbering. Count up from roll 1 until the files stop.
+    url_pattern = "https://clerk.house.gov/evs/%s/roll%03d.xml"
+    max_misses = 3        # a failed request or two shouldn't end the search
+    hard_limit = 2000     # stop here even if the site never returns a 404
+
     vote_ids = []
+    misses = 0
+    number = 0
 
-    index_page = "https://clerk.house.gov/evs/%s/index.asp" % session_year
-    group_page = r"ROLL_(\d+)\.asp"
-    link_pattern = r"http://clerk.house.gov/cgi-bin/vote.asp\?year=%s&rollnumber=(\d+)" % session_year
+    while misses < max_misses and number < hard_limit:
+        number += 1
+        vote_id = "h%d-%s.%s" % (number, congress, session_year)
 
-    # download index page, find the matching links to the paged listing of votes
-    page = utils.download(
-        index_page,
-        "%s/votes/%s/pages/house.html" % (congress, session_year),
-        options)
+        # Save to the same cache path fetch_vote() uses, so each roll is
+        # downloaded once and later runs read it from disk.
+        body = utils.download(
+            url_pattern % (session_year, number),
+            "%s/votes/%s/h%d/h%d.xml" % (congress, session_year, number, number),
+            utils.merge(options, {'binary': True}),
+        )
 
-    if not page:
-        logging.error("Couldn't download House vote index page, skipping")
-        return None
-
-    # extract matching links
-    doc = html.document_fromstring(page)
-    links = doc.xpath(
-        "//a[re:match(@href, '%s')]" % group_page,
-        namespaces={"re": "http://exslt.org/regular-expressions"})
-
-    for link in links:
-        # get some identifier for this inside page for caching
-        grp = re.match(group_page, link.get("href")).group(1)
-
-        # download inside page, find the matching links
-        page = utils.download(
-            urllib.parse.urljoin(index_page, link.get("href")),
-            "%s/votes/%s/pages/house_%s.html" % (congress, session_year, grp),
-            options)
-
-        if not page:
-            logging.error("Couldn't download House vote group page (%s), aborting" % grp)
+        # Count anything that isn't real roll-call XML as a miss.
+        if not body or b"<rollcall-vote" not in body:
+            misses += 1
             continue
 
-        doc = html.document_fromstring(page)
-        votelinks = doc.xpath(
-            "//a[re:match(@href, '%s')]" % link_pattern,
-            namespaces={"re": "http://exslt.org/regular-expressions"})
-
-        for votelink in votelinks:
-            num = re.match(link_pattern, votelink.get("href")).group(1)
-            vote_id = "h" + num + "-" + str(congress) + "." + session_year
-            if not should_process(vote_id, options):
-                continue
+        misses = 0
+        if should_process(vote_id, options):
             vote_ids.append(vote_id)
 
-    return utils.uniq(vote_ids)
+    if not vote_ids and number <= max_misses:
+        logging.error("Couldn't find any House roll call XML for %s, skipping" % session_year)
+        return None
 
+    return vote_ids
 
 def vote_ids_for_senate(congress, session_year, options):
     session_num = int(session_year) - utils.get_congress_first_year(int(congress)) + 1
