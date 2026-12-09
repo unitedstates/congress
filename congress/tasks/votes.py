@@ -74,7 +74,7 @@ def run(options):
 def vote_ids_for_house(congress, session_year, options):
     vote_ids = []
 
-    session_ordinal = "1st" if session_year == utils.get_congress_first_year(options.get('congress')) else "2nd"
+    session_ordinal = "1st" if int(session_year) == utils.get_congress_first_year(options.get('congress')) else "2nd"
 
     index_page = f"https://clerk.house.gov/Votes/MemberVotes?CongressNum={options.get('congress')}&Session={session_ordinal}"
     link_pattern = r"/Votes/(\d\d\d\d)(\d+)"
@@ -97,12 +97,15 @@ def vote_ids_for_house(congress, session_year, options):
           "//a[re:match(@href, '%s')]" % link_pattern,
           namespaces={"re": "http://exslt.org/regular-expressions"})
         if len(links) == 0: break # beyond last page
+        fast_last_page = True
         for link in links:
             m = re.match(link_pattern, link.get("href"))
             vote_id = "h" + m.group(2) + "-" + str(congress) + "." + session_year
             if not should_process(vote_id, options):
                 continue
             vote_ids.append(vote_id)
+            fast_last_page = False
+        if fast_last_page: break # with --fast, stop processing on the first page with no new votes and only old votes
 
     return utils.uniq(vote_ids)
 
