@@ -74,7 +74,7 @@ def run(options):
 def vote_ids_for_house(congress, session_year, options):
     vote_ids = []
 
-    session_ordinal = "1st" if int(session_year) == utils.get_congress_first_year(options.get('congress')) else "2nd"
+    session_ordinal = "1st" if int(session_year) == utils.get_congress_first_year(congress) else "2nd"
 
     index_page = f"https://clerk.house.gov/Votes/MemberVotes?CongressNum={options.get('congress')}&Session={session_ordinal}"
     link_pattern = r"/Votes/(\d\d\d\d)(\d+)"
